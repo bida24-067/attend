@@ -1,0 +1,52 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --gis-navy: #0F2557;
+  --gis-navy-dark: #091738;
+  --gis-gold: #FABC03;
+  --gis-gold-light: #FEF6D8;
+  --bg-canvas: #FBFBFB;
+  --bg-card: #FFFFFF;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-canvas);
+    color: #0F172A;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* GIS Semantic Status Badges */
+.status-present {
+  background-color: #DCFCE7;
+  color: #16A34A;
+}
+
+.status-late {
+  background-color: #FEF3C7;
+  color: #D97706;
+}
+
+.status-absent {
+  background-color: #FEE2E2;
+  color: #DC2626;
+}
+
+.status-excused {
+  background-color: #DBEAFE;
+  color: #2563EB;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #FFFFFF !important;
+  }
+}

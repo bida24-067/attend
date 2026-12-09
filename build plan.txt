@@ -1,0 +1,34 @@
+---
+
+#### Updated File 3: `docs/BUILD_PLAN_AND_FEATURES.md` (D1-Optimized)
+```markdown
+# Antigravity Implementation Roadmap (Cloudflare D1 + Workers)
+
+## Phase 1: Scaffold & Local D1 Setup
+- Scaffold Next.js App Router with `@opennextjs/cloudflare` and `wrangler.jsonc`.
+- Apply `migrations/0001_init.sql` locally via `npx wrangler d1 execute gis-attendance-db --local --file=./migrations/0001_init.sql`.
+- Seed GIS High School data (Form 1–4 classes, sample students with IDs `GIS-2026-0101` to `GIS-2026-0120`, parent links, and GIS notices).
+- Build the **Demo Role Switcher** header bar so you can test Admin, Teacher, Student, and Parent views in one click during the GIS pilot presentation.
+
+## Phase 2: Dual-Mode Attendance Engine (Batched D1 Writes)
+- **Important D1 Optimization:** Use `env.DB.batch([...])` when closing a session or saving a Quick-Tap Roster so all 30 student attendance rows write in a single round-trip.
+- **Teacher Dashboard:**
+  - Highlights the **Current Scheduled Class** based on Gaborone time (`Africa/Gaborone`, UTC+2).
+  - **"Create Ad-Hoc Session"** modal linked to existing `classes` (so extra IGCSE revision or cover classes map cleanly to subject attendance rates).
+  - **Projector Mode:** Full-screen high-contrast modal displaying the **6-Digit Code** (`JetBrains Mono`), live countdown timer (default 5 mins), and live check-in counter.
+  - **Quick-Tap Roster Mode:** Pre-marks all enrolled students `present`; teacher taps absent/late students to toggle status in one click.
+- **Student Check-In Screen:**
+  - 6-digit OTP input validating: active session, `expires_at > datetime('now')`, and student enrollment in `class_id`.
+
+## Phase 3: Resend Parent Alerts & Notice Board
+- **Closing a Session (`POST /api/sessions/[id]/close`):**
+  - Batch-inserts `absent` records for any unchecked-in enrolled students.
+  - Sends Resend email to linked parent emails (using `RESEND_API_KEY` stored as a Cloudflare Worker secret via `npx wrangler secret put RESEND_API_KEY`).
+  - Smart anti-spam logic: fires immediate alert on Period 1 absence or mid-day unexplained absence after earlier check-in, with a magic link to submit an excuse note.
+- **Notice Board:**
+  - Filterable by `All School`, `Pinned`, `Form 1`–`Form 4`, `Parents`, and `Sports & Clubs`.
+  - Includes a **"Copy WhatsApp Summary"** button on every card.
+
+## Phase 4: Admin CSV Bulk Importer
+- Client-side CSV parser (`papaparse`) accepting `student_code, full_name, form_level, parent_name, parent_email, class_codes`.
+- Chunks inserts into batches of 20 rows (staying strictly below D1's 100 bound-parameters-per-query limit) and exports a printable PIN sheet for the GIS Admin Office.

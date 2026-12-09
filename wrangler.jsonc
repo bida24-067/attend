@@ -1,0 +1,12 @@
+{
+  "d1_databases": [
+    {
+      "binding": "gis_attendance_db",
+      "database_name": "gis-attendance-db",
+      "database_id": "c5646e2e-1d8c-4e5a-9128-5714e32deacc"
+    }
+  ],
+  "name": "attend",
+  "compatibility_date": "2026-12-08",
+  "compatibility_flags": ["nodejs", "workerd"]
+}
