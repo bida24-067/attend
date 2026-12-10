@@ -1,6 +1,12 @@
 import { NextResponse } from 'next/server';
 import { signSession, setSessionCookie, ROLE_ROUTES } from '@/lib/auth';
 import { getD1Database, getMemoryStore, hashPin, type ProfileRow, type UserRole } from '@/lib/store';
+import {
+  recordFailedAttempt,
+  clearFailedAttempts,
+  isRateLimited,
+  validatePassword,
+} from '@/lib/security';
 
 const DEMO_PROFILE_IDS: Record<UserRole, string> = {
   admin: 'admin-001',
@@ -30,7 +36,23 @@ async function findProfileByRoleDemo(role: UserRole): Promise<ProfileRow | null>
   );
 }
 
+function getClientIp(request: Request): string {
+  const forwarded = request.headers.get('x-forwarded-for');
+  return forwarded ? forwarded.split(',')[0].trim() : 'unknown';
+}
+
 export async function POST(request: Request) {
+  const ip = getClientIp(request);
+
+  // Rate limit: 10 attempts per minute per IP
+  const rateLimit = isRateLimited(ip);
+  if (rateLimit.limited) {
+    return NextResponse.json(
+      { error: 'Too many login attempts. Try again later.' },
+      { status: 429 }
+    );
+  }
+
   try {
     const body = (await request.json()) as {
       mode?: 'demo' | 'credentials';
@@ -46,6 +68,8 @@ export async function POST(request: Request) {
     if (!role || !validRoles.includes(role)) {
       return NextResponse.json({ error: 'Valid role is required' }, { status: 400 });
     }
+
+    const identifier = body.studentCode || body.email || role;
 
     let profile: ProfileRow | null = null;
 
@@ -81,8 +105,9 @@ export async function POST(request: Request) {
       }
 
       if (!profile) {
+        const lockout = recordFailedAttempt(ip, code);
         return NextResponse.json(
-          { error: `Student ID "${code}" was not found.` },
+          { error: `Student ID "${code}" was not found.`, locked: lockout.locked, lockedUntil: lockout.lockedUntil, remainingAttempts: lockout.remainingAttempts },
           { status: 401 }
         );
       }
@@ -90,7 +115,11 @@ export async function POST(request: Request) {
       if (profile.pin_hash) {
         const enteredHash = await hashPin(pin);
         if (enteredHash !== profile.pin_hash) {
-          return NextResponse.json({ error: 'Incorrect 4-digit PIN.' }, { status: 401 });
+          const lockout = recordFailedAttempt(ip, code);
+          return NextResponse.json(
+            { error: 'Incorrect 4-digit PIN.', locked: lockout.locked, lockedUntil: lockout.lockedUntil, remainingAttempts: lockout.remainingAttempts },
+            { status: 401 }
+          );
         }
       }
     } else if (role === 'parent') {
@@ -121,8 +150,9 @@ export async function POST(request: Request) {
           ) || null;
       }
       if (!profile) {
+        const lockout = recordFailedAttempt(ip, email);
         return NextResponse.json(
-          { error: 'No parent account found for this email. Try parent@gaboroneintl.bw or Demo Switch.' },
+          { error: 'No parent account found for this email.', locked: lockout.locked, lockedUntil: lockout.lockedUntil, remainingAttempts: lockout.remainingAttempts },
           { status: 401 }
         );
       }
@@ -135,6 +165,11 @@ export async function POST(request: Request) {
           { error: 'Email and password are required.' },
           { status: 400 }
         );
+      }
+
+      const policy = validatePassword(password);
+      if (!policy.valid) {
+        return NextResponse.json({ error: policy.errors.join(' ') }, { status: 400 });
       }
 
       const db = await getD1Database();
@@ -157,8 +192,9 @@ export async function POST(request: Request) {
       }
 
       if (!profile) {
+        const lockout = recordFailedAttempt(ip, email);
         return NextResponse.json(
-          { error: `Invalid ${role} credentials.` },
+          { error: `Invalid ${role} credentials.`, locked: lockout.locked, lockedUntil: lockout.lockedUntil, remainingAttempts: lockout.remainingAttempts },
           { status: 401 }
         );
       }
@@ -167,6 +203,8 @@ export async function POST(request: Request) {
     if (!profile) {
       return NextResponse.json({ error: 'Unable to locate user profile.' }, { status: 404 });
     }
+
+    clearFailedAttempts(ip, identifier);
 
     const token = await signSession({
       userId: profile.id,

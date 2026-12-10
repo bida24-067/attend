@@ -12,6 +12,7 @@ import {
   Clock,
   Lock,
   X,
+  BarChart3,
 } from 'lucide-react';
 import { PortalShell } from '@/components/portal-shell';
 import { StatusBadge } from '@/components/status-badge';
@@ -254,6 +255,11 @@ export default function TeacherDashboardPage() {
       href: '/teacher',
       icon: <LayoutDashboard className="h-4 w-4" />,
       badge: openSessionsCount > 0 ? String(openSessionsCount) : undefined,
+    },
+    {
+      label: 'Analytics',
+      href: '/teacher/analytics',
+      icon: <BarChart3 className="h-4 w-4" />,
     },
     {
       label: 'Sessions',

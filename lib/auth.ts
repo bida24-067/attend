@@ -1,9 +1,14 @@
 import { SignJWT, jwtVerify } from 'jose';
 import type { NextRequest } from 'next/server';
+import { isTokenRevoked } from './session-revocation';
 
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || 'gis-attendance-dev-secret-change-in-production'
-);
+const JWT_SECRET_ENV = process.env.JWT_SECRET;
+if (!JWT_SECRET_ENV) {
+  throw new Error(
+    'JWT_SECRET environment variable is required. Set it via `wrangler secret put JWT_SECRET` or .env'
+  );
+}
+const JWT_SECRET = new TextEncoder().encode(JWT_SECRET_ENV);
 
 export interface SessionPayload {
   [key: string]: unknown;
@@ -13,20 +18,31 @@ export interface SessionPayload {
   fullName?: string;
   studentCode?: string;
   formLevel?: string;
+  jti?: string; // unique token ID for revocation
+  issuedAt?: number;
 }
 
-export async function signSession(payload: SessionPayload): Promise<string> {
-  return await new SignJWT(payload as Record<string, unknown>)
+export async function signSession(payload: Omit<SessionPayload, 'jti' | 'issuedAt'>): Promise<string> {
+  const jti = crypto.randomUUID();
+  return await new SignJWT({ ...payload, jti, issuedAt: Date.now() })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime('7d')
+    .setJti(jti)
     .sign(JWT_SECRET);
 }
 
 export async function verifySession(token: string): Promise<SessionPayload | null> {
   try {
     const { payload } = await jwtVerify(token, JWT_SECRET);
-    return payload as unknown as SessionPayload;
+    const session = payload as unknown as SessionPayload;
+
+    // Check if the token has been revoked
+    if (session.jti && isTokenRevoked(session.jti)) {
+      return null;
+    }
+
+    return session;
   } catch {
     return null;
   }

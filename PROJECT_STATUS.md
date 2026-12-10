@@ -55,7 +55,38 @@
 
 ---
 
-## 4. Verification
+## 4. Security Hardening (Implemented)
+
+| Feature | Implementation | Tests |
+|---------|---------------|-------|
+| Required `JWT_SECRET` env var (no fallback) | `lib/auth.ts` throws if `JWT_SECRET` is unset | `lib/auth.test.ts` |
+| Rate limiting on login | `lib/security.ts` — 10 attempts/minute per IP | `lib/security.test.ts` |
+| Account lockout | `lib/security.ts` — 5 failed attempts → 30-minute lockout per identifier | `lib/security.test.ts` |
+| Password complexity | `lib/security.ts` — 8+ chars, upper/lower/digit | `lib/security.test.ts` |
+| Admin-only account creation | `app/api/auth/register/route.ts` — requires admin session | `lib/register.test.ts` |
+| Field-level AES-GCM encryption | `lib/encryption.ts` — encrypt/decrypt sensitive fields at rest | `lib/encryption.test.ts` |
+| Session revocation (JTI blocklist) | `lib/session-revocation.ts` — revoke individual tokens or all user tokens | `lib/session-revocation.test.ts` |
+| Logout revokes session | `app/api/auth/logout/route.ts` — revokes JTI before clearing cookie | — |
+
+### New Files
+- `lib/security.ts` — rate limiting, account lockout, password policy
+- `lib/encryption.ts` — AES-GCM field-level encryption
+- `lib/session-revocation.ts` — JTI blocklist for session revocation
+- `lib/auth.test.ts` — JWT_SECRET requirement tests
+- `lib/security.test.ts` — rate limiting, lockout, password complexity tests
+- `lib/register.test.ts` — registration input validation tests
+- `lib/encryption.test.ts` — encryption round-trip and wrong-key tests
+- `lib/session-revocation.test.ts` — session revocation tests
+- `vitest.config.ts` — Vitest configuration
+- `app/api/auth/register/route.ts` — admin-only account creation
+
+### Modified Files
+- `lib/auth.ts` — required JWT_SECRET, JTI in sessions, revocation check in verifySession
+- `app/api/auth/login/route.ts` — rate limiting, lockout, password validation, lockout info in errors
+- `app/api/auth/logout/route.ts` — revokes session JTI on logout
+
+## 5. Verification
 
 - `npm run typecheck` (`tsc --noEmit`) — **PASSES**
 - `npm run build` (`next build`) — **PASSES** (17/17 routes compiled)
+- `npx vitest run` — **30 tests passed** across 5 test files
