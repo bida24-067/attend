@@ -11,6 +11,7 @@ import {
   Megaphone,
   Plus,
   X,
+  Users,
 } from 'lucide-react';
 import { PortalShell } from '@/components/portal-shell';
 import { StatusBadge } from '@/components/status-badge';
@@ -76,6 +77,13 @@ export default function AdminPortalPage() {
   const [noticeTag, setNoticeTag] = React.useState('all');
   const [noticePinned, setNoticePinned] = React.useState(true);
   const [postingNotice, setPostingNotice] = React.useState(false);
+
+  // Create Teacher / Admin state
+  const [staffRole, setStaffRole] = React.useState<'teacher' | 'admin'>('teacher');
+  const [staffName, setStaffName] = React.useState('');
+  const [staffEmail, setStaffEmail] = React.useState('');
+  const [staffPin, setStaffPin] = React.useState('');
+  const [creatingStaff, setCreatingStaff] = React.useState(false);
 
   const loadAdminData = React.useCallback(async () => {
     try {
@@ -200,6 +208,7 @@ export default function AdminPortalPage() {
 
   const navItems = [
     { label: 'School Overview', href: '/admin', icon: <ShieldCheck className="h-4 w-4" /> },
+    { label: 'Staff Accounts', href: '/admin/staff', icon: <Users className="h-4 w-4" /> },
     { label: 'CSV Importer', href: '#importer', icon: <Upload className="h-4 w-4" /> },
     { label: 'Excuse Notes', href: '#excuses', icon: <CheckCircle className="h-4 w-4" /> },
     { label: 'Notice Board', href: '#notices', icon: <Megaphone className="h-4 w-4" /> },

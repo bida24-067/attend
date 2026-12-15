@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getSessionFromRequest } from './lib/auth';
 
-const PUBLIC_ROUTES = ['/', '/api/auth/login', '/api/auth/logout', '/api/auth/me'];
+const PUBLIC_ROUTES = ['/', '/api/auth/login', '/api/auth/logout', '/api/auth/me', '/api/auth/change-password'];
 const ROLE_PATH_PREFIXES: Record<string, string> = {
   admin: '/admin',
   teacher: '/teacher',
@@ -29,6 +29,26 @@ export async function middleware(request: NextRequest) {
     }
     const loginUrl = new URL('/', request.url);
     return NextResponse.redirect(loginUrl);
+  }
+
+  // Enforce password reset before accessing any portal or non-auth API
+  if (
+    session.must_change_password &&
+    pathname !== '/reset-password' &&
+    !pathname.startsWith('/api/auth/')
+  ) {
+    if (pathname.startsWith('/api/')) {
+      return NextResponse.json(
+        { error: 'Password reset required before accessing this resource.' },
+        { status: 403 }
+      );
+    }
+    const resetUrl = new URL('/reset-password', request.url);
+    return NextResponse.redirect(resetUrl);
+  }
+
+  if (pathname === '/reset-password') {
+    return NextResponse.next();
   }
 
   const expectedPrefix = ROLE_PATH_PREFIXES[session.role];

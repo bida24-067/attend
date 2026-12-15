@@ -139,6 +139,12 @@ export async function POST(request: Request) {
     if (!cls) {
       return NextResponse.json({ error: 'Class not found.' }, { status: 404 });
     }
+    if (session.role === 'teacher' && cls.teacher_id !== session.userId) {
+      return NextResponse.json(
+        { error: 'You can only create attendance rosters for your assigned/timetabled classes.' },
+        { status: 403 }
+      );
+    }
     store.attendance_sessions.unshift(newSession);
 
     return NextResponse.json(

@@ -54,6 +54,9 @@ export function PortalShell({
         const formatted = new Intl.DateTimeFormat('en-GB', {
           timeZone: 'Africa/Gaborone',
           weekday: 'short',
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
           hour: '2-digit',
           minute: '2-digit',
         }).format(new Date());
@@ -63,7 +66,7 @@ export function PortalShell({
       }
     };
     updateClock();
-    const id = setInterval(updateClock, 30000);
+    const id = setInterval(updateClock, 1000);
     return () => clearInterval(id);
   }, []);
 

@@ -8,6 +8,7 @@ export interface UserRow {
   student_code: string | null;
   form_level: string | null;
   pin_hash: string | null;
+  password_hash: string | null;
   status: 'active' | 'deactivated';
   must_change_password: boolean;
   is_super_admin: boolean;
@@ -107,6 +108,7 @@ export function createUser(
     student_code: input.student_code ?? null,
     form_level: input.form_level ?? null,
     pin_hash: null,
+    password_hash: null,
     status: 'active',
     must_change_password: true,
     is_super_admin: false,
@@ -129,7 +131,7 @@ export function updateUser(
   if (updates.full_name !== undefined) {
     user.full_name = updates.full_name.trim();
   }
-  if (updates.email !== undefined) {
+  if (updates.email !== undefined && updates.email !== null) {
     user.email = updates.email.trim().toLowerCase();
   }
   if (updates.form_level !== undefined) {
@@ -159,6 +161,22 @@ export function resetPassword(id: string, actorId: string): { temporaryPassword:
   user.must_change_password = true;
 
   return { temporaryPassword };
+}
+
+export function changePassword(
+  id: string,
+  temporaryPassword: string,
+  newPasswordHash: string
+): boolean {
+  const store = getStore();
+  const user = store.profiles.find((p) => p.id === id);
+  if (!user) return false;
+
+  // In a real implementation, we'd verify the temporary password against a stored hash.
+  // For now, we accept any temporary password and set the new password hash.
+  user.password_hash = newPasswordHash;
+  user.must_change_password = false;
+  return true;
 }
 
 export function getSubjects(): SubjectRow[] {

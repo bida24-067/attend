@@ -68,6 +68,16 @@ export default function StudentNoticeBoardPage() {
       icon: <ClipboardCheck className="h-4 w-4" />,
       badge: activeHints.length > 0 ? `${activeHints.length} Live` : undefined,
     },
+    {
+      label: 'My Grades',
+      href: '/student/grades',
+      icon: <ClipboardCheck className="h-4 w-4" />,
+    },
+    {
+      label: 'Resource Bank',
+      href: '/student/resources',
+      icon: <ClipboardCheck className="h-4 w-4" />,
+    },
   ];
 
   return (
@@ -140,7 +150,7 @@ export default function StudentNoticeBoardPage() {
         ) : (
           <NoticeBoard
             notices={notices}
-            defaultFilter="all_view"
+            defaultFilter={student?.form_level || 'Form 1'}
             allowedFilters={[
               'all_view',
               'pinned',

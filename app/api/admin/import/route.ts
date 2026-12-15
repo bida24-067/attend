@@ -259,6 +259,8 @@ export async function POST(request: Request) {
               student_code: studentCode,
               form_level: formLevel,
               pin_hash: pinHash,
+              password_hash: null,
+              must_change_password: false,
               created_at: nowIso,
             });
           }
@@ -275,9 +277,11 @@ export async function POST(request: Request) {
                 student_code: null,
                 form_level: null,
                 pin_hash: null,
+                password_hash: null,
+                must_change_password: false,
                 created_at: nowIso,
               };
-              store.profiles.push(parent);
+              store.profiles.push(parent!);
             }
             if (
               !store.parent_student_links.some(

@@ -13,6 +13,8 @@ import {
   Lock,
   PlusCircle,
   LayoutDashboard,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { PortalShell } from '@/components/portal-shell';
 import { GisCrest } from '@/components/gis-crest';
@@ -56,6 +58,7 @@ function SessionWorkspaceInner() {
     searchParams.get('projector') === '1'
   );
   const [session, setSession] = React.useState<SessionDetail | null>(null);
+  const [codeRevealed, setCodeRevealed] = React.useState(false);
   const [roster, setRoster] = React.useState<RosterEntry[]>([]);
   const [draftStatuses, setDraftStatuses] = React.useState<Record<string, RosterStatus>>({});
   const [secondsLeft, setSecondsLeft] = React.useState<number>(0);
@@ -314,11 +317,29 @@ function SessionWorkspaceInner() {
         {/* Session Status Bar */}
         {session && (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <Card className="border-gisGold bg-gisGoldLight p-4">
-              <div className="text-xs font-semibold uppercase tracking-wider text-textMuted">
-                6-Digit Check-In Code
+            <Card
+              role="button"
+              tabIndex={0}
+              onClick={() => setCodeRevealed((prev) => !prev)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setCodeRevealed((prev) => !prev);
+                }
+              }}
+              aria-label={codeRevealed ? 'Hide 6-digit check-in code' : 'Show 6-digit check-in code'}
+              className="cursor-pointer border-gisGold bg-gisGoldLight p-4 transition hover:bg-gisGold/25"
+            >
+              <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-textMuted">
+                <span>6-Digit Check-In Code</span>
+                {codeRevealed ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </div>
-              <div className="mt-1 font-mono text-3xl font-bold tracking-widest text-gisNavy">
+              <div
+                className={cn(
+                  'mt-1 font-mono text-3xl font-bold tracking-widest text-gisNavy transition',
+                  !codeRevealed && 'blur-lg select-none'
+                )}
+              >
                 {session.six_digit_code}
               </div>
             </Card>

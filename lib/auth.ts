@@ -20,6 +20,7 @@ export interface SessionPayload {
   formLevel?: string;
   jti?: string; // unique token ID for revocation
   issuedAt?: number;
+  must_change_password?: boolean;
 }
 
 export async function signSession(payload: Omit<SessionPayload, 'jti' | 'issuedAt'>): Promise<string> {

@@ -211,7 +211,8 @@ export default function StudentAttendancePage() {
         </div>
 
         {/* 6-Digit Check-In Card */}
-        <Card className="border-gisNavy/20 bg-white p-6 sm:p-8">
+        {activeHints.length > 0 && (
+          <Card className="border-gisNavy/20 bg-white p-6 sm:p-8">
           <div className="mx-auto max-w-md text-center">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-gisGold bg-gisGoldLight px-3 py-1 text-xs font-semibold text-gisNavy">
               <Clock className="h-3.5 w-3.5" />
@@ -252,36 +253,9 @@ export default function StudentAttendancePage() {
                 Attendance recorded for {checkInSuccess}!
               </div>
             )}
-
-            {activeHints.length > 0 ? (
-              <div className="mt-5 rounded-md border border-borderSubtle bg-canvas p-3 text-left text-xs">
-                <p className="font-semibold text-textPrimary">
-                  Active class session(s) open for you:
-                </p>
-                <div className="mt-1.5 space-y-1.5">
-                  {activeHints.map((h) => (
-                    <div key={h.id} className="flex items-center justify-between gap-2">
-                      <span className="text-textMuted">{h.class_name}</span>
-                      <button
-                        type="button"
-                        onClick={() => setDigits(h.six_digit_code.split(''))}
-                        className="rounded border border-gisGold bg-gisGoldLight px-2 py-0.5 font-mono font-bold text-gisNavy hover:bg-gisGold"
-                      >
-                        Use {h.six_digit_code}
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              !loading && (
-                <p className="mt-4 text-xs text-textMuted">
-                  No active session is currently open for your enrolled classes.
-                </p>
-              )
-            )}
           </div>
         </Card>
+        )}
 
         {/* Subject Attendance Rates */}
         <section className="space-y-4">

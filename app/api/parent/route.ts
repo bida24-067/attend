@@ -108,15 +108,22 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const body = (await request.json()) as { recordId?: string; excuseNote?: string };
-    const note = body.excuseNote?.trim();
+    const body = (await request.json()) as {
+      recordId?: string;
+      excuseNote?: string;
+      attachment?: { name?: string; type?: string; dataUrl?: string };
+    };
+    const rawNote = body.excuseNote?.trim();
 
-    if (!body.recordId || !note) {
+    if (!body.recordId || !rawNote) {
       return NextResponse.json(
         { error: 'Attendance record and excuse note text are required.' },
         { status: 400 }
       );
     }
+
+    const attachmentName = body.attachment?.name?.trim();
+    const note = attachmentName ? `${rawNote}\n\n[Attachment: ${attachmentName}]` : rawNote;
 
     const db = await getD1Database();
     if (db) {

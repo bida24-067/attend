@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { signSession, setSessionCookie, ROLE_ROUTES } from '@/lib/auth';
+import { isPasswordExpired } from '@/lib/password-policy';
 import { getD1Database, getMemoryStore, hashPin, type ProfileRow, type UserRole } from '@/lib/store';
 import {
   recordFailedAttempt,
@@ -206,6 +207,10 @@ export async function POST(request: Request) {
 
     clearFailedAttempts(ip, identifier);
 
+    const mustChangePassword =
+      Boolean(profile.must_change_password) ||
+      (profile.role === 'student' && isPasswordExpired(profile.password_changed_at));
+
     const token = await signSession({
       userId: profile.id,
       role: profile.role,
@@ -213,6 +218,7 @@ export async function POST(request: Request) {
       fullName: profile.full_name,
       studentCode: profile.student_code ?? undefined,
       formLevel: profile.form_level ?? undefined,
+      must_change_password: mustChangePassword,
     });
 
     await setSessionCookie(token);
@@ -220,6 +226,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       role: profile.role,
+      mustChangePassword,
       user: {
         id: profile.id,
         fullName: profile.full_name,

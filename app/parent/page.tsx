@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from 'react';
-import { Users, ClipboardList, Megaphone, FileText, X } from 'lucide-react';
+import { Users, ClipboardList, Megaphone, FileText, X, Paperclip } from 'lucide-react';
 import { PortalShell } from '@/components/portal-shell';
 import { StatusBadge } from '@/components/status-badge';
 import { NoticeBoard, type NoticeItem } from '@/components/notice-board';
@@ -39,6 +39,7 @@ export default function ParentPortalPage() {
   // Excuse note modal
   const [excuseTarget, setExcuseTarget] = React.useState<ChildAttendanceRecord | null>(null);
   const [excuseText, setExcuseText] = React.useState('');
+  const [excuseFile, setExcuseFile] = React.useState<File | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
 
   const childInitRef = React.useRef(false);
@@ -84,10 +85,21 @@ export default function ParentPortalPage() {
     if (!excuseTarget) return;
     setSubmitting(true);
     try {
+      let attachment: { name: string; type: string; dataUrl: string } | undefined;
+      if (excuseFile) {
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ''));
+          reader.onerror = () => reject(new Error('Failed to read attachment'));
+          reader.readAsDataURL(excuseFile);
+        });
+        attachment = { name: excuseFile.name, type: excuseFile.type, dataUrl };
+      }
+
       const res = await fetch('/api/parent', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ recordId: excuseTarget.id, excuseNote: excuseText }),
+        body: JSON.stringify({ recordId: excuseTarget.id, excuseNote: excuseText, attachment }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -101,6 +113,7 @@ export default function ParentPortalPage() {
       });
       setExcuseTarget(null);
       setExcuseText('');
+      setExcuseFile(null);
       loadData();
     } finally {
       setSubmitting(false);
@@ -289,8 +302,39 @@ export default function ParentPortalPage() {
               className="w-full rounded-md border border-borderSubtle bg-white p-3 text-sm text-textPrimary focus:border-gisNavy focus:outline-none focus:ring-2 focus:ring-gisNavy/15"
               required
             />
+            <div className="mt-3">
+              <label className="flex cursor-pointer items-center justify-between rounded-md border border-dashed border-borderSubtle bg-canvas px-3 py-2 text-xs text-textMuted hover:border-gisNavy/40 hover:text-textPrimary">
+                <span className="flex items-center gap-2 truncate">
+                  <Paperclip className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">
+                    {excuseFile ? excuseFile.name : 'Attach doctor’s note or document (PDF, image, Word)'}
+                  </span>
+                </span>
+                <input
+                  type="file"
+                  accept=".pdf,image/*,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                  className="hidden"
+                  onChange={(e) => setExcuseFile(e.target.files?.[0] || null)}
+                />
+              </label>
+              {excuseFile && (
+                <button
+                  type="button"
+                  onClick={() => setExcuseFile(null)}
+                  className="mt-1 text-xs text-textMuted underline hover:text-textPrimary"
+                >
+                  Remove attachment
+                </button>
+              )}
+            </div>
             <div className="mt-4 flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setExcuseTarget(null)}>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setExcuseTarget(null);
+                  setExcuseFile(null);
+                }}
+              >
                 Cancel
               </Button>
               <Button type="submit" disabled={submitting}>

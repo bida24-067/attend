@@ -18,3 +18,11 @@ export function generateFourDigitPin(): string {
   crypto.getRandomValues(bytes);
   return String(1000 + (bytes[0] % 9000));
 }
+
+export async function hashPassword(password: string): Promise<string> {
+  const data = new TextEncoder().encode(password);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(hashBuffer))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}

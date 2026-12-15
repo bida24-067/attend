@@ -13,6 +13,8 @@ import {
   Lock,
   X,
   BarChart3,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { PortalShell } from '@/components/portal-shell';
 import { StatusBadge } from '@/components/status-badge';
@@ -77,6 +79,7 @@ export default function TeacherDashboardPage() {
   const [gaboroneDay, setGaboroneDay] = React.useState(1);
 
   const [sessions, setSessions] = React.useState<SessionSummary[]>([]);
+  const [revealedCodes, setRevealedCodes] = React.useState<Record<string, boolean>>({});
   const [notices, setNotices] = React.useState<NoticeItem[]>([]);
   const [selectedFormFilter, setSelectedFormFilter] = React.useState<string>('ALL');
   const [selectedDay, setSelectedDay] = React.useState<number>(1);
@@ -244,9 +247,11 @@ export default function TeacherDashboardPage() {
     }
   };
 
-  const filteredSessions = sessions.filter((s) =>
-    selectedFormFilter === 'ALL' ? true : s.form_level === selectedFormFilter
-  );
+  const filteredSessions = sessions
+    .filter((s) =>
+      selectedFormFilter === 'ALL' ? true : s.form_level === selectedFormFilter
+    )
+    .sort((a, b) => Number(b.status === 'open') - Number(a.status === 'open'));
   const openSessionsCount = sessions.filter((s) => s.status === 'open').length;
 
   const navItems = [
@@ -260,6 +265,16 @@ export default function TeacherDashboardPage() {
       label: 'Analytics',
       href: '/teacher/analytics',
       icon: <BarChart3 className="h-4 w-4" />,
+    },
+    {
+      label: 'Gradebook & Reports',
+      href: '/teacher/grades',
+      icon: <ClipboardCheck className="h-4 w-4" />,
+    },
+    {
+      label: 'Resource Bank',
+      href: '/teacher/resources',
+      icon: <ClipboardCheck className="h-4 w-4" />,
     },
     {
       label: 'Sessions',
@@ -381,6 +396,29 @@ export default function TeacherDashboardPage() {
                 const minsLeft = Math.ceil(msLeft / 60000);
                 const isOpen = sess.status === 'open';
 
+                if (!isOpen) {
+                  return (
+                    <Link
+                      key={sess.id}
+                      href={`/teacher/session/${sess.id}`}
+                      className="flex items-center justify-between gap-3 rounded-lg border border-borderSubtle bg-white px-4 py-2.5 text-xs shadow-xs transition hover:border-gisNavy/40 hover:bg-slate-50"
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <StatusBadge status={sess.status} />
+                        <span className="truncate font-semibold text-textPrimary">
+                          {sess.class_name}
+                        </span>
+                        <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-textMuted">
+                          {sess.form_level}
+                        </span>
+                      </div>
+                      <span className="shrink-0 font-medium text-textMuted">
+                        {sess.present_count}/{sess.enrolled_count}
+                      </span>
+                    </Link>
+                  );
+                }
+
                 return (
                   <Card key={sess.id} className="flex flex-col justify-between p-5">
                     <div>
@@ -402,14 +440,34 @@ export default function TeacherDashboardPage() {
                             </p>
                           )}
                         </div>
-                        <div className="rounded-md border-2 border-gisGold bg-gisGoldLight px-3 py-1.5 text-center">
-                          <div className="text-[10px] font-bold uppercase tracking-wider text-textMuted">
-                            Code
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setRevealedCodes((prev) => ({
+                              ...prev,
+                              [sess.id]: !prev[sess.id],
+                            }))
+                          }
+                          aria-label={revealedCodes[sess.id] ? 'Hide code' : 'Show code'}
+                          className="cursor-pointer rounded-md border-2 border-gisGold bg-gisGoldLight px-3 py-1.5 text-center transition hover:bg-gisGold/25"
+                        >
+                          <div className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase tracking-wider text-textMuted">
+                            <span>Code</span>
+                            {revealedCodes[sess.id] ? (
+                              <EyeOff className="h-3 w-3" />
+                            ) : (
+                              <Eye className="h-3 w-3" />
+                            )}
                           </div>
-                          <div className="font-mono text-lg font-bold tracking-widest text-gisNavy">
+                          <div
+                            className={cn(
+                              'font-mono text-lg font-bold tracking-widest text-gisNavy transition',
+                              !revealedCodes[sess.id] && 'blur-lg select-none'
+                            )}
+                          >
                             {sess.six_digit_code}
                           </div>
-                        </div>
+                        </button>
                       </div>
 
                       <div className="mt-4 flex items-center justify-between rounded-md bg-canvas px-3 py-2 text-xs">
@@ -693,6 +751,7 @@ export default function TeacherDashboardPage() {
                   className="h-10 w-full rounded-md border border-borderSubtle bg-white px-3 text-sm text-textPrimary focus:border-gisNavy focus:outline-none"
                 >
                   <option value="all">All School</option>
+                  <option value="your_classes">Your Classes</option>
                   <option value="Form 1">Form 1</option>
                   <option value="Form 2">Form 2</option>
                   <option value="Form 3">Form 3</option>

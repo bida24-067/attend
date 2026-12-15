@@ -55,7 +55,13 @@ export function NoticeBoard({
         if (activeFilter === 'pinned') return Boolean(n.is_pinned);
         return n.audience_tag === activeFilter || n.audience_tag === 'all';
       })
-      .sort((a, b) => Number(Boolean(b.is_pinned)) - Number(Boolean(a.is_pinned)));
+      .sort((a, b) => {
+        const pinDiff = Number(Boolean(b.is_pinned)) - Number(Boolean(a.is_pinned));
+        if (pinDiff !== 0) return pinDiff;
+        const aExact = Number(a.audience_tag === activeFilter);
+        const bExact = Number(b.audience_tag === activeFilter);
+        return bExact - aExact;
+      });
   }, [notices, activeFilter]);
 
   const handleCopyWhatsApp = async (notice: NoticeItem) => {
@@ -176,24 +182,6 @@ export function NoticeBoard({
                   >
                     {isExpanded ? 'Show less' : 'Read full notice'}
                   </button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => handleCopyWhatsApp(notice)}
-                    className="h-7 px-2.5 text-[11px]"
-                  >
-                    {copiedId === notice.id ? (
-                      <>
-                        <Check className="h-3 w-3 text-statusPresent" />
-                        Copied
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3 w-3" />
-                        Copy WhatsApp Summary
-                      </>
-                    )}
-                  </Button>
                 </div>
               </Card>
             );
