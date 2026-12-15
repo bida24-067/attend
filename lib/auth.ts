@@ -2,13 +2,15 @@ import { SignJWT, jwtVerify } from 'jose';
 import type { NextRequest } from 'next/server';
 import { isTokenRevoked } from './session-revocation';
 
-const JWT_SECRET_ENV = process.env.JWT_SECRET;
-if (!JWT_SECRET_ENV) {
-  throw new Error(
-    'JWT_SECRET environment variable is required. Set it via `wrangler secret put JWT_SECRET` or .env'
-  );
+function getJwtSecret(): Uint8Array {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    throw new Error(
+      'JWT_SECRET environment variable is required. Set it in your environment variables.'
+    );
+  }
+  return new TextEncoder().encode(secret);
 }
-const JWT_SECRET = new TextEncoder().encode(JWT_SECRET_ENV);
 
 export interface SessionPayload {
   [key: string]: unknown;
@@ -30,12 +32,12 @@ export async function signSession(payload: Omit<SessionPayload, 'jti' | 'issuedA
     .setIssuedAt()
     .setExpirationTime('7d')
     .setJti(jti)
-    .sign(JWT_SECRET);
+    .sign(getJwtSecret());
 }
 
 export async function verifySession(token: string): Promise<SessionPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, JWT_SECRET);
+    const { payload } = await jwtVerify(token, getJwtSecret());
     const session = payload as unknown as SessionPayload;
 
     // Check if the token has been revoked
